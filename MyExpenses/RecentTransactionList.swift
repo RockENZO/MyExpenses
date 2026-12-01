@@ -31,6 +31,14 @@ struct RecentTransactionList: View {
             }
             .padding(.top)
             
+            if transactionListVM.transactions.isEmpty {
+                Text("No expenses yet. Tap + to add one.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 8)
+            }
+            
             //Transaction List
             ForEach(Array(transactionListVM.transactions.prefix(5).enumerated()),id:\.element){
                 index, transaction in
