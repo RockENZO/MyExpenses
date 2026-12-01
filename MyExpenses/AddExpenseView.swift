@@ -64,7 +64,7 @@ struct AddExpenseView: View {
         guard let amount = Double(amount) else { return }
         
         let newTransaction = Transaction(
-            id: transactionListVM.transactions.count + 1,
+            id: transactionListVM.nextTransactionID(),
             date: DateFormatter.allNumericUSA.string(from: date),
             institution: "User",
             account: "User Account",

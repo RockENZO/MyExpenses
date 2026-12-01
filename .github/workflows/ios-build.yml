@@ -1,0 +1,25 @@
+name: Expense rules and iOS build
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test expense totals and IDs
+        run: |
+          swiftc MyExpenses/ExpenseSummary.swift scripts/test-expense-summary.swift -o "$RUNNER_TEMP/test-expense-summary"
+          "$RUNNER_TEMP/test-expense-summary"
+      - name: Build iOS app without signing
+        run: >-
+          xcodebuild -project MyExpenses.xcodeproj -scheme MyExpenses
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/MyExpenses-build"
+          CODE_SIGNING_ALLOWED=NO build
