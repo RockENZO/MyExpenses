@@ -18,6 +18,15 @@ struct TransactionList: View {
                     Section{
                         ForEach(transactions){ transaction in
                             TransactionRow(transaction:transaction)
+                                // No full swipe: deleting cannot be undone and
+                                // there is no backup, so it takes a deliberate tap.
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button(role: .destructive) {
+                                        transactionListVM.deleteTransaction(id: transaction.id)
+                                    } label: {
+                                        Label("Delete", systemImage: "trash")
+                                    }
+                                }
                         }
                     } header:{
                         //transaction month
@@ -27,6 +36,15 @@ struct TransactionList: View {
                 }
             }
             .listStyle(.plain)
+            .overlay {
+                if transactionListVM.transactions.isEmpty {
+                    ContentUnavailableView(
+                        "No Transactions",
+                        systemImage: "list.bullet.rectangle",
+                        description: Text("Expenses you add appear here, grouped by month.")
+                    )
+                }
+            }
         }
         .navigationTitle("Transactions")
         .navigationBarTitleDisplayMode(.inline)

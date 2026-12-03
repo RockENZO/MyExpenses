@@ -30,8 +30,20 @@ final class TransactionListViewModel: ObservableObject {
         ExpenseSummary.nextID(after: transactions.map(\.id))
     }
     
+    /// Adds `transaction` under its own date. The list stays newest first, so a
+    /// backdated expense is not shown as the most recent one.
     func addTransaction(_ transaction: Transaction) {
-        transactions.insert(transaction, at: 0)
+        transactions = Self.newestFirst(transactions + [transaction])
+    }
+    
+    /// Removes the transaction with `id`. The change is saved immediately and
+    /// cannot be undone.
+    func deleteTransaction(id: Int) {
+        transactions.removeAll { $0.id == id }
+    }
+    
+    private static func newestFirst(_ transactions: [Transaction]) -> [Transaction] {
+        ExpenseSummary.newestFirst(transactions, date: \.dateParsed, id: \.id)
     }
     
     func saveTransactions() {
@@ -43,7 +55,8 @@ final class TransactionListViewModel: ObservableObject {
     func loadTransactions() {
         if let savedTransactions = UserDefaults.standard.data(forKey: "transactions"),
            let decodedTransactions = try? JSONDecoder().decode([Transaction].self, from: savedTransactions) {
-            transactions = decodedTransactions
+            // Data saved by earlier versions is in insertion order.
+            transactions = Self.newestFirst(decodedTransactions)
         }
     }
     
