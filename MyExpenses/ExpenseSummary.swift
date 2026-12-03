@@ -60,9 +60,11 @@ enum ExpenseSummary {
         date: (Item) -> Date,
         id: (Item) -> Int
     ) -> [Item] {
-        items.sorted { lhs, rhs in
-            let (lhsDate, rhsDate) = (date(lhs), date(rhs))
-            return lhsDate != rhsDate ? lhsDate > rhsDate : id(lhs) > id(rhs)
-        }
+        // Read each key once: a date that fails to parse falls back to "now",
+        // which would change between comparisons inside the sort.
+        items
+            .map { (item: $0, date: date($0), id: id($0)) }
+            .sorted { $0.date != $1.date ? $0.date > $1.date : $0.id > $1.id }
+            .map(\.item)
     }
 }
