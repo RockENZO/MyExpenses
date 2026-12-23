@@ -24,10 +24,19 @@ struct AddExpenseView: View {
     @State private var date: Date = Date()
     @State private var type: TransactionType = .debit
     
+    private var parsedAmount: Double? {
+        ExpenseSummary.amount(from: amount)
+    }
+
+    /// Explains the disabled Save button once something unusable is typed.
+    private var showsAmountHint: Bool {
+        parsedAmount == nil && !amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var body: some View {
         NavigationView {
             Form {
-                Section(header: Text("Expense Details")) {
+                Section {
                     TextField("Merchant", text: $merchant)
                     TextField("Amount", text: $amount)
                         .keyboardType(.decimalPad)
@@ -41,6 +50,13 @@ struct AddExpenseView: View {
                         Text("Debit").tag(TransactionType.debit)
                         Text("Credit").tag(TransactionType.credit)
                     }
+                } header: {
+                    Text("Expense Details")
+                } footer: {
+                    if showsAmountHint {
+                        Text("Enter an amount above zero, such as \(12.5.formatted(.number.precision(.fractionLength(2)))).")
+                            .foregroundStyle(.red)
+                    }
                 }
                 
                 Button(action: saveExpense) {
@@ -52,6 +68,8 @@ struct AddExpenseView: View {
                         .foregroundColor(.white)
                         .cornerRadius(10)
                 }
+                .disabled(parsedAmount == nil)
+                .opacity(parsedAmount == nil ? 0.5 : 1)
             }
             .navigationTitle("New Expense?💸")
             .navigationBarItems(trailing: Button("Cancel") {
@@ -61,7 +79,7 @@ struct AddExpenseView: View {
     }
     
     private func saveExpense() {
-        guard let amount = Double(amount) else { return }
+        guard let amount = parsedAmount else { return }
         
         let newTransaction = Transaction(
             id: transactionListVM.nextTransactionID(),

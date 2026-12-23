@@ -48,6 +48,20 @@ import Foundation
               "order does not depend on insertion order")
         check(ExpenseSummary.newestFirst([(Int, Date)](), date: { $0.1 }, id: { $0.0 }).isEmpty, "no entries gives an empty list")
 
+        // The decimal pad types the locale's separator. Double("12,50") is nil, so
+        // Save did nothing. Double("nan") is a number that JSONEncoder refuses, so
+        // one such expense stopped every later save.
+        let us = Locale(identifier: "en_US"), germany = Locale(identifier: "de_DE")
+        func amount(_ text: String, _ locale: Locale) -> Double? { ExpenseSummary.amount(from: text, locale: locale) }
+        check(amount("12.50", us) == 12.5 && amount("12,50", germany) == 12.5, "each locale's own decimal separator")
+        check(amount(" 7 ", us) == 7 && amount(".5", us) == 0.5 && amount("7.", us) == 7, "whole, leading-dot and trailing-dot amounts")
+        check(amount("\u{0661}\u{0662}", us) == 12, "Arabic-Indic digits")
+        check(["nan", "inf", "0x10", "1e3", String(repeating: "9", count: 400)].allSatisfy { amount($0, us) == nil },
+              "text Double() accepts but the app cannot store or did not mean")
+        check(["", " ", ".", "0", "0.00", "-5", "1.2.3", "\u{00B2}"].allSatisfy { amount($0, us) == nil }, "empty, zero, negative or malformed")
+        check(amount("1.234", germany) == nil && amount("1,234", us) == nil && amount("1.234", us) == nil,
+              "ambiguous grouping or a third decimal is refused, not misread")
+
         if failures > 0 { print("\(failures) failed"); exit(1) }
         print("all passed")
     }

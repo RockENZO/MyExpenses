@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Test expense totals and IDs
+      - name: Test expense totals, IDs and amounts
         run: |
           swiftc MyExpenses/ExpenseSummary.swift scripts/test-expense-summary.swift -o "$RUNNER_TEMP/test-expense-summary"
           "$RUNNER_TEMP/test-expense-summary"
