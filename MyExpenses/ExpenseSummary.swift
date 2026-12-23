@@ -2,8 +2,8 @@
 //  ExpenseSummary.swift
 //  MyExpenses
 //
-//  Foundation-only rules behind the overview chart, transaction order and
-//  new transaction IDs.
+//  Foundation-only rules behind the overview chart, transaction order, new
+//  transaction IDs and the amount field.
 //  scripts/test-expense-summary.swift compiles this file on its own, so it
 //  must not import SwiftUI or any package.
 //
@@ -48,6 +48,37 @@ enum ExpenseSummary {
     /// IDs from earlier data need not be 1...n.
     static func nextID(after ids: [Int]) -> Int {
         (ids.max() ?? 0) + 1
+    }
+
+    /// The amount typed in `text`, or nil unless it is a positive number with at
+    /// most two decimals, written with `locale`'s decimal separator.
+    ///
+    /// The decimal pad types the locale's separator, so "12,50" is valid where
+    /// the separator is a comma. `Double(_:)` rejects that, and accepts "nan" and
+    /// "inf", which JSONEncoder cannot save. Grouping separators are refused, not
+    /// guessed at: "1.234" is 1234 in one locale and 1.234 in another.
+    static func amount(from text: String, locale: Locale = .current) -> Double? {
+        let separator = locale.decimalSeparator ?? "."
+        let parts = text.trimmingCharacters(in: .whitespacesAndNewlines).components(separatedBy: separator)
+        guard parts.count <= 2, parts.contains(where: { !$0.isEmpty }) else { return nil }
+        guard parts.count == 1 || parts[1].count <= 2 else { return nil }
+
+        // Some locales' decimal pads type non-ASCII digits.
+        func digits(_ part: String) -> String? {
+            var result = ""
+            for character in part {
+                guard character.unicodeScalars.count == 1,
+                      character.unicodeScalars.first?.properties.generalCategory == .decimalNumber,
+                      let digit = character.wholeNumberValue else { return nil }
+                result.append(String(digit))
+            }
+            return result.isEmpty ? "0" : result
+        }
+        let ascii = parts.compactMap(digits)
+        guard ascii.count == parts.count,
+              let value = Double(ascii.joined(separator: ".")),
+              value.isFinite, value > 0 else { return nil }
+        return value
     }
 
     /// `items` ordered newest first: the later date first and, on the same
