@@ -42,6 +42,8 @@ struct ContentView: View {
                     RecentTransactionList()
                 }
                 .padding()
+                // Room below the list so the add button never covers the last row.
+                .padding(.bottom, 72)
                 .frame(maxWidth: .infinity)
             }
             .background(Color.background)
@@ -54,10 +56,14 @@ struct ContentView: View {
                         .foregroundStyle(Color.icon)
                 }
             }
-            .overlay(
-                Button(action: {
+            // Pin the add button to this view's own bottom trailing corner.
+            // It used to be positioned from UIScreen.main.bounds, which put it
+            // outside the window in iPad Split View or Stage Manager, where the
+            // window is narrower than the screen, so expenses could not be added.
+            .overlay(alignment: .bottomTrailing) {
+                Button {
                     showingAddExpenseView.toggle()
-                }) {
+                } label: {
                     Image(systemName: "plus")
                         .resizable()
                         .frame(width: 24, height: 24)
@@ -67,9 +73,9 @@ struct ContentView: View {
                         .clipShape(Circle())
                         .shadow(radius: 10)
                 }
+                .accessibilityLabel("Add Expense")
                 .padding()
-                .position(x: UIScreen.main.bounds.width - 50, y: UIScreen.main.bounds.height - 150)
-            )
+            }
         }
         .navigationViewStyle(.stack)
         .accentColor(.primary)
