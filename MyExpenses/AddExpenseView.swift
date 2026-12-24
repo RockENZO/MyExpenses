@@ -83,7 +83,7 @@ struct AddExpenseView: View {
         
         let newTransaction = Transaction(
             id: transactionListVM.nextTransactionID(),
-            date: DateFormatter.allNumericUSA.string(from: date),
+            date: TransactionDates.storage.string(from: date),
             institution: "User",
             account: "User Account",
             merchant: merchant,

@@ -18,6 +18,10 @@ final class TransactionListViewModel: ObservableObject {
         }
     }
     
+    private static let storageKey = "transactions.v2"
+    /// Used before dates were stored independently of the phone's region.
+    private static let legacyKey = "transactions"
+    
     // Transactions live only on this device. The app used to download sample
     // data on every launch, which replaced anything saved here; that endpoint
     // now returns 404, so a fresh install simply starts empty.
@@ -48,16 +52,25 @@ final class TransactionListViewModel: ObservableObject {
     
     func saveTransactions() {
         if let encoded = try? JSONEncoder().encode(transactions) {
-            UserDefaults.standard.set(encoded, forKey: "transactions")
+            UserDefaults.standard.set(encoded, forKey: Self.storageKey)
+            UserDefaults.standard.removeObject(forKey: Self.legacyKey)
         }
     }
     
     func loadTransactions() {
-        if let savedTransactions = UserDefaults.standard.data(forKey: "transactions"),
-           let decodedTransactions = try? JSONDecoder().decode([Transaction].self, from: savedTransactions) {
-            // Data saved by earlier versions is in insertion order.
-            transactions = Self.newestFirst(decodedTransactions)
+        let defaults = UserDefaults.standard
+        let current = defaults.data(forKey: Self.storageKey)
+        guard let saved = current ?? defaults.data(forKey: Self.legacyKey),
+              var decoded = try? JSONDecoder().decode([Transaction].self, from: saved) else { return }
+        if current == nil {
+            // Runs once: assigning `transactions` saves under the new key.
+            let legacy = TransactionDates.legacy()
+            for index in decoded.indices {
+                decoded[index].date = TransactionDates.migrated(decoded[index].date, from: legacy)
+            }
         }
+        // Data saved by earlier versions is in insertion order.
+        transactions = Self.newestFirst(decoded)
     }
     
     func groupTransactionsByMonth() -> TransactionGroup {
