@@ -17,6 +17,10 @@ jobs:
         run: |
           swiftc MyExpenses/ExpenseSummary.swift scripts/test-expense-summary.swift -o "$RUNNER_TEMP/test-expense-summary"
           "$RUNNER_TEMP/test-expense-summary"
+      - name: Test stored dates
+        run: |
+          swiftc MyExpenses/TransactionDates.swift scripts/test-transaction-dates.swift -o "$RUNNER_TEMP/test-transaction-dates"
+          "$RUNNER_TEMP/test-transaction-dates"
       - name: Build iOS app without signing
         run: >-
           xcodebuild -project MyExpenses.xcodeproj -scheme MyExpenses

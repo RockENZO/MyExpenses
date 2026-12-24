@@ -10,7 +10,8 @@ import SwiftUIFontIcon
 
 struct Transaction: Identifiable, Codable, Hashable {
     let id: Int
-    let date: String
+    /// Written by `TransactionDates.storage`.
+    var date: String
     let institution: String
     let account: String
     var merchant: String
